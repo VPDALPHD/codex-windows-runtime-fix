@@ -1,17 +1,32 @@
 # Codex Windows 运行时修复工具
 
-当 Windows 版 Codex 在更新后反复弹出“未响应”，尤其是启动或打开设置时，可以先检查日志。如果 **`cua_node` 目录反复出现 `EPERM` 和 `rename_staging`**，这个工具可以帮你从本机安装包重建缺失的 Node.js 运行时缓存。
+[**下载桌面版 EXE**](https://github.com/VPDALPHD/codex-windows-runtime-fix/releases/download/v1.1.0/Codex-Repair.exe) · [下载 ZIP（含脚本和源码）](https://github.com/VPDALPHD/codex-windows-runtime-fix/releases/download/v1.1.0/Codex-Windows-Runtime-Fix-v1.1.0.zip) · [版本说明和校验值](https://github.com/VPDALPHD/codex-windows-runtime-fix/releases/tag/v1.1.0)
 
-这是社区提供的独立修复脚本。仓库只包含脚本和说明，运行时由你电脑上已安装的 Codex 提供。
+当 Windows 版 Codex（ChatGPT 桌面应用）在更新后反复“未响应”，尤其是启动或打开设置时，请检查日志。如果 **`cua_node` 目录反复出现 `EPERM` 和 `rename_staging`**，这个社区工具可以从本机安装包重建缺失的 Node.js 运行时缓存。
 
-## 快速使用
+## 桌面版 · v1.1.0
 
-1. 点击仓库右上方的 **Code → Download ZIP**，把压缩包完整解压到本地文件夹。
-2. 保存手头的工作，建议先从系统托盘退出 Codex，避免同时写入缓存。
-3. 保持 `Repair-Codex.cmd` 和 `Repair-CodexRuntime.ps1` 在同一文件夹，用安装 Codex 的 Windows 账号双击 **`Repair-Codex.cmd`**。
-4. 看到 **`Codex runtime OK.`** 后按任意键关闭窗口，重新打开 Codex，试试进入设置。
+1. 下载并运行 **`Codex-Repair.exe`**。首次使用前建议保存工作并从系统托盘退出 Codex。
+2. 在第一个对话框选 **是**，安装到当前用户目录、创建桌面快捷方式并立即修复。选 **否** 可以只修复一次。
+3. 在第二个对话框选择是否开启 **更新后自动修复**。默认选项为手动修复。
+4. 等待“运行时文件校验通过”，再打开 Codex。以后双击桌面上的 **Codex 一键修复** 即可，下载的 EXE 可以删除。
 
-通常无需管理员权限，也无需另装 Node.js。运行时文件随 Codex 版本变化。只有更新后再次出现相同错误时，才需要重新运行。
+快捷方式按当前用户的实际桌面路径生成。它只执行修复，不启动或关闭 Codex。如果已有其他同名快捷方式，请先将旧快捷方式改名。程序会保留已有的其他任务。
+
+> 桌面版面向 Windows x64，使用系统自带的 Windows PowerShell 和 .NET Framework 4.5 或更高版本。EXE 未做代码签名。可核对发布页的 SHA-256，或下载源代码自行编译。请遵守本机安全策略。
+
+### 自动修复与卸载
+
+- 选择自动修复后，工具在 Windows 任务计划程序创建 `Codex-Runtime-Fix-<当前用户 SID>`。它以当前用户权限运行，要求该用户已登录。收到 Codex 安装或更新事件后延迟 3 秒运行，失败时最多尝试 3 次。平时没有常驻进程。
+- 自动模式的桌面快捷方式在修复成功后检查任务，若任务缺失则重新创建。已停用的任务会保留停用状态。要改用手动模式，重新运行下载的 EXE，安装时选择不开启自动修复，再到任务计划程序删除原任务。
+- 安装目录为 `%LOCALAPPDATA%\CodexRuntimeFix`，其中的 `last-run.log` 记录最近一次校验。仅修复一次也会在这里留下脚本和日志。
+- 卸载时先删除上述任务，再删除桌面快捷方式和安装目录。Codex 正在使用的运行时缓存可以保留。
+
+## 脚本版与自行编译
+
+下载 ZIP 并完整解压。双击 **`Repair-Codex.cmd`** 即可单次修复，需与 `Repair-CodexRuntime.ps1` 放在一起。看到 `Codex runtime OK.` 表示成功。脚本版不会安装桌面入口或计划任务。
+
+从源码编译时，在仓库目录使用 PowerShell 运行 `.\Build.ps1`。构建使用本机 .NET Framework x64 C# 编译器，将同一份 PowerShell 修复脚本嵌入 `Codex-Repair.exe`。GitHub 的 **Code → Download ZIP** 提供源码，预编译程序请从上方发布链接下载。
 
 ## 怎么确认适用
 
@@ -57,4 +72,4 @@
 
 ## 测试范围
 
-在 Windows 10 专业版 22H2（19045）、Microsoft Store 版 Codex `26.1209.2770.0` x64 上测试过空缓存重建、已有缓存复检和运行时启动。应用日志确认已加载修复后的副本。其他版本可能改变缓存算法或目录布局，Windows 11 尚未实测。
+Windows 10 专业版 22H2（19045）x64，Microsoft Store 版 Codex。修复脚本已在多个版本上完成缓存重建，包含 26.1218.6710.0。桌面版已验证中文路径下的快捷方式生成、任务注册与重复检查、计划任务手动触发和 2,184 个文件的校验。事件筛选条件已匹配历史更新记录。下一次真实更新能否触发仍需验证，Windows 11 尚未实测。
